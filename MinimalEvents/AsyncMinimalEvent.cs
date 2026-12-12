@@ -1,43 +1,35 @@
-﻿using OpenShock.MinimalEvents.Async;
+using OpenShock.MinimalEvents.Internal;
 
 namespace OpenShock.MinimalEvents;
 
 public sealed class AsyncMinimalEvent : IAsyncMinimalEventObservable
 {
-    private readonly AsyncInvocationHandlerList<Func<Task>> _handlerList = new();
-    
-    public async Task InvokeAsyncParallel()
-    {
-        var handlersCopy = _handlerList.Handlers;
-        var taskList = new Task[handlersCopy.Length];
-        
-        for (var i = 0; i < handlersCopy.Length; i++)
-        {
-            taskList[i] = handlersCopy[i].Invoke();
-        }
-        
-        var task = Task.WhenAll(taskList);
-        
-        try
-        {
-            await task.ConfigureAwait(false);
-        }
-        catch (Exception)
-        {
-            if (task.Exception != null)
-            {
-                throw task.Exception;
-            }
+    private readonly HandlerList<Func<Task>> _handlerList = new();
 
-            throw;
+    /// <summary>
+    /// Starts every handler and waits for all of them. A handler that throws, synchronously or not,
+    /// does not stop the others; all failures are thrown together as an <see cref="AggregateException"/>.
+    /// </summary>
+    public Task InvokeAsyncParallel()
+    {
+        var subscriptions = _handlerList.Snapshot;
+        if (subscriptions.Length == 0) return Task.CompletedTask;
+
+        var tasks = new Task[subscriptions.Length];
+        for (var i = 0; i < subscriptions.Length; i++)
+        {
+            tasks[i] = AsyncInvoker.Start(subscriptions[i].Handler);
         }
+
+        return AsyncInvoker.WhenAll(tasks);
     }
 
-    public async ValueTask<IAsyncDisposable> SubscribeAsync(Func<Task> handler)
-    {
-        await _handlerList.Add(handler).ConfigureAwait(false);
-        return new AsyncSubscription<Func<Task>>(handler, _handlerList);
-    }
-    
+    /// <summary>
+    /// Subscribes the handler. Dispose the returned subscription to unsubscribe.
+    /// </summary>
+    public IDisposable Subscribe(Func<Task> handler) => _handlerList.Add(handler);
 
+    [Obsolete("Subscribing never needs to wait. Use Subscribe instead.")]
+    public ValueTask<IAsyncDisposable> SubscribeAsync(Func<Task> handler) =>
+        new(_handlerList.Add(handler));
 }

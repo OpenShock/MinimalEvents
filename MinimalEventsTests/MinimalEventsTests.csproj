@@ -1,20 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFramework>net9.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-        <Company>OpenShock</Company>
+        <TargetFrameworks>$(TestTargetFrameworks)</TargetFrameworks>
         <AssemblyName>OpenShock.MinimalEvents.Tests</AssemblyName>
         <RootNamespace>OpenShock.MinimalEvents.Tests</RootNamespace>
+        <IsPackable>false</IsPackable>
     </PropertyGroup>
 
     <ItemGroup>
-      <PackageReference Include="TUnit" Version="1.78.0" />
+        <PackageReference Include="TUnit" Version="1.92.1" />
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\MinimalEvents\MinimalEvents.csproj" />
+        <ProjectReference Include="..\MinimalEvents\MinimalEvents.csproj" />
     </ItemGroup>
 
 </Project>

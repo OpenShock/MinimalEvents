@@ -1,0 +1,88 @@
+name: publish
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
+
+permissions:
+  contents: read
+  id-token: write # required for NuGet trusted publishing
+
+env:
+  DOTNET_VERSION: |
+    10.0.x
+    11.0.x
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Determine version from tag
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          echo "version=${TAG}" >> "$GITHUB_OUTPUT"
+          # AssemblyVersion must stay numeric, so strip any prerelease suffix.
+          echo "assembly=${TAG%%-*}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify project version matches tag
+        run: |
+          PROPS_VERSION=$(grep -oP '(?<=<Version>)[^<]+' Directory.Build.props)
+          EXPECTED="${{ steps.version.outputs.assembly }}"
+          if [ "$PROPS_VERSION" != "$EXPECTED" ]; then
+            echo "::error::Directory.Build.props <Version> ($PROPS_VERSION) does not match tag ${GITHUB_REF_NAME} (expected $EXPECTED)"
+            exit 1
+          fi
+          echo "Version $PROPS_VERSION matches tag ${GITHUB_REF_NAME}"
+
+      - name: Install dependencies
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --configuration Release --no-restore -p:Version=${{ steps.version.outputs.version }}
+
+      # TUnit test projects are self-executing, so they are run directly instead of through "dotnet test".
+      - name: Test net10.0
+        run: dotnet run --project MinimalEventsTests --configuration Release --framework net10.0 --no-build
+
+      - name: Test net11.0
+        run: dotnet run --project MinimalEventsTests --configuration Release --framework net11.0 --no-build
+
+      - name: Pack
+        run: >
+          dotnet pack MinimalEvents/MinimalEvents.csproj --configuration Release --no-build
+          -p:Version=${{ steps.version.outputs.version }} --output ./nupkg
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Package
+          path: |
+            ./nupkg/*.nupkg
+            ./nupkg/*.snupkg
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Login to NuGet.org with trusted publishing
+        id: nuget-login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push to NuGet.org
+        run: >
+          dotnet nuget push "./nupkg/*.nupkg"
+          --source https://api.nuget.org/v3/index.json
+          --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+          --skip-duplicate

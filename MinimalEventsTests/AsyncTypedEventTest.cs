@@ -7,7 +7,7 @@ public class AsyncTypedEventTest
     {
         var eventRaised = false;
         var minimalEvent = new AsyncMinimalEvent<object>();
-        var subscription = await minimalEvent.SubscribeAsync(_ =>
+        var subscription = minimalEvent.Subscribe(_ =>
         {
             eventRaised = true;
             return Task.CompletedTask;
@@ -23,13 +23,13 @@ public class AsyncTypedEventTest
     {
         var eventRaised = false;
         var minimalEvent = new AsyncMinimalEvent<object>();
-        var subscription = await minimalEvent.SubscribeAsync(_ =>
+        var subscription = minimalEvent.Subscribe(_ =>
         {
             eventRaised = true;
             return Task.CompletedTask;
         });
         
-        await subscription.DisposeAsync();
+        subscription.Dispose();
         await minimalEvent.InvokeAsyncParallel(new object());
 
         await Assert.That(eventRaised).IsFalse();
@@ -40,12 +40,12 @@ public class AsyncTypedEventTest
     {
         var eventRaised = 0;
         var minimalEvent = new AsyncMinimalEvent<object>();
-        var subscription1 = await minimalEvent.SubscribeAsync(_ =>
+        var subscription1 = minimalEvent.Subscribe(_ =>
         {
             Interlocked.Increment(ref eventRaised);
             return Task.CompletedTask;
         });
-        var subscription2 = await minimalEvent.SubscribeAsync(_ =>
+        var subscription2 = minimalEvent.Subscribe(_ =>
         {
             Interlocked.Increment(ref eventRaised);
             return Task.CompletedTask;
@@ -62,12 +62,12 @@ public class AsyncTypedEventTest
         var eventRaised = 0;
         var minimalEvent = new AsyncMinimalEvent<object>();
         var minimalEvent2 = new AsyncMinimalEvent<int>();
-        var subscription1 = await minimalEvent.SubscribeAsync(_ =>
+        var subscription1 = minimalEvent.Subscribe(_ =>
         {
             Interlocked.Increment(ref eventRaised);
             return Task.CompletedTask;
         });
-        var subscription2 = await minimalEvent2.SubscribeAsync(_ =>
+        var subscription2 = minimalEvent2.Subscribe(_ =>
         {
             Interlocked.Increment(ref eventRaised);
             return Task.CompletedTask;
@@ -90,7 +90,7 @@ public class AsyncTypedEventTest
     {
         object? eventArg = null;
         var minimalEvent = new AsyncMinimalEvent<object>();
-        var subscription = await minimalEvent.SubscribeAsync(arg =>
+        var subscription = minimalEvent.Subscribe(arg =>
         {
             eventArg = arg;
             return Task.CompletedTask;

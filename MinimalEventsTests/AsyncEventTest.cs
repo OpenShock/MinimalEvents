@@ -7,7 +7,7 @@ public class AsyncEventTest
     {
         var eventRaised = false;
         var minimalEvent = new AsyncMinimalEvent();
-        var subscription = await minimalEvent.SubscribeAsync(() =>
+        var subscription = minimalEvent.Subscribe(() =>
         {
             eventRaised = true;
             return Task.CompletedTask;
@@ -23,12 +23,12 @@ public class AsyncEventTest
     {
         var eventRaised = false;
         var minimalEvent = new AsyncMinimalEvent();
-        var subscription = await minimalEvent.SubscribeAsync(() =>
+        var subscription = minimalEvent.Subscribe(() =>
         {
             eventRaised = true;
             return Task.CompletedTask;
         });
-        await subscription.DisposeAsync();
+        subscription.Dispose();
         
         await minimalEvent.InvokeAsyncParallel();
         
@@ -40,12 +40,12 @@ public class AsyncEventTest
     {
         var eventRaised = 0;
         var minimalEvent = new AsyncMinimalEvent();
-        var subscription1 = await minimalEvent.SubscribeAsync(() =>
+        var subscription1 = minimalEvent.Subscribe(() =>
         {
             Interlocked.Increment(ref eventRaised);
             return Task.CompletedTask;
         });
-        var subscription2 = await minimalEvent.SubscribeAsync(() =>
+        var subscription2 = minimalEvent.Subscribe(() =>
         {
             Interlocked.Increment(ref eventRaised);
             return Task.CompletedTask;

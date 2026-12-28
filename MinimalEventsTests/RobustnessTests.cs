@@ -3,6 +3,31 @@ namespace OpenShock.MinimalEvents.Tests;
 public class RobustnessTests
 {
     [Test]
+    public async Task SingleHandler_ReportsAllTaskFailures()
+    {
+        var minimalEvent = new AsyncMinimalEvent();
+        minimalEvent.Subscribe(() => Task.WhenAll(
+            Task.FromException(new InvalidOperationException()),
+            Task.FromException(new ArgumentException())));
+
+        var thrown = await Assert.ThrowsAsync<AggregateException>(() => minimalEvent.InvokeAsyncParallel());
+
+        await Assert.That(thrown!.InnerExceptions.Count).IsEqualTo(2);
+    }
+
+    [Test]
+    public async Task SingleHandler_PreservesCancellation()
+    {
+        var minimalEvent = new AsyncMinimalEvent<int>();
+        var token = new CancellationToken(canceled: true);
+        minimalEvent.Subscribe(_ => Task.FromCanceled(token));
+
+        var invocation = minimalEvent.InvokeAsyncParallel(1);
+
+        await Assert.That(invocation.IsCanceled).IsTrue();
+    }
+
+    [Test]
     public async Task Subscribe_ReturnsSubscriptionThatUnsubscribes()
     {
         var minimalEvent = new AsyncMinimalEvent<int>();

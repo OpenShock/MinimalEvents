@@ -51,6 +51,17 @@ There are four event types:
 
 `SubscribeAsync` is obsolete. It does the same as `Subscribe` and never had to wait.
 
+## Building and testing
+
+Use the .NET 11 SDK specified in `global.json` and install the .NET 10 runtime to run the full test suite.
+
+```sh
+dotnet build -c Release
+dotnet test -c Release --no-build
+```
+
+The build creates the NuGet package in `MinimalEvents/bin/Release`. To test only .NET 11, add `--framework net11.0` to the test command.
+
 ## Security
 
 Found a security vulnerability? **Please do not open a public issue.** Report it privately as described in the [OpenShock security policy](https://github.com/OpenShock/.github/blob/master/SECURITY.md).

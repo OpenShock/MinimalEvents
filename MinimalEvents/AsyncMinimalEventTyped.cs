@@ -15,13 +15,16 @@ public sealed class AsyncMinimalEvent<T> : IAsyncMinimalEventObservable<T>
         var subscriptions = _handlerList.Snapshot;
         if (subscriptions.Length == 0) return Task.CompletedTask;
 
+        if (subscriptions.Length == 1)
+            return AsyncInvoker.AwaitWithAggregateException(AsyncInvoker.Start(subscriptions[0].Handler, eventArg));
+
         var tasks = new Task[subscriptions.Length];
         for (var i = 0; i < subscriptions.Length; i++)
         {
             tasks[i] = AsyncInvoker.Start(subscriptions[i].Handler, eventArg);
         }
 
-        return AsyncInvoker.WhenAll(tasks);
+        return AsyncInvoker.AwaitWithAggregateException(Task.WhenAll(tasks));
     }
 
     /// <summary>

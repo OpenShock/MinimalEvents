@@ -8,7 +8,7 @@ namespace OpenShock.MinimalEvents.Internal;
 /// </summary>
 internal sealed class HandlerList<T> where T : class
 {
-    private ImmutableArray<Subscription<T>> _subscriptions = ImmutableArray<Subscription<T>>.Empty;
+    private ImmutableArray<Subscription<T>> _subscriptions = [];
 
     public ImmutableArray<Subscription<T>> Snapshot => _subscriptions;
 
@@ -17,7 +17,7 @@ internal sealed class HandlerList<T> where T : class
         if (handler is null) throw new ArgumentNullException(nameof(handler));
 
         var subscription = new Subscription<T>(handler, this);
-        ImmutableInterlocked.Update(ref _subscriptions, list => list.Add(subscription));
+        ImmutableInterlocked.Update(ref _subscriptions, static (list, item) => list.Add(item), subscription);
         return subscription;
     }
 
@@ -26,7 +26,7 @@ internal sealed class HandlerList<T> where T : class
     /// stays subscribed once, and disposing a subscription twice is harmless.
     /// </summary>
     public void Remove(Subscription<T> subscription) =>
-        ImmutableInterlocked.Update(ref _subscriptions, list => list.Remove(subscription));
+        ImmutableInterlocked.Update(ref _subscriptions, static (list, item) => list.Remove(item), subscription);
 }
 
 internal sealed class Subscription<T> : IDisposable, IAsyncDisposable where T : class
@@ -45,7 +45,7 @@ internal sealed class Subscription<T> : IDisposable, IAsyncDisposable where T : 
 
     public ValueTask DisposeAsync()
     {
-        _list.Remove(this);
+        Dispose();
         return default;
     }
 }
@@ -83,17 +83,15 @@ internal static class AsyncInvoker
     /// <summary>
     /// Waits for all handlers. If any failed, throws an <see cref="AggregateException"/> with every failure.
     /// </summary>
-    public static async Task WhenAll(Task[] tasks)
+    public static async Task AwaitWithAggregateException(Task task)
     {
-        var task = Task.WhenAll(tasks);
-
         try
         {
             await task.ConfigureAwait(false);
         }
         catch (Exception)
         {
-            if (task.Exception != null) throw task.Exception;
+            if (task.Exception is not null) throw task.Exception;
             throw;
         }
     }

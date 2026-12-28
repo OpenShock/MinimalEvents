@@ -10,11 +10,6 @@ permissions:
   contents: read
   id-token: write # required for NuGet trusted publishing
 
-env:
-  DOTNET_VERSION: |
-    10.0.x
-    11.0.x
-
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -26,7 +21,8 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
+          global-json-file: global.json
+          dotnet-version: 10.0.x
 
       - name: Determine version from tag
         id: version
@@ -52,12 +48,8 @@ jobs:
       - name: Build
         run: dotnet build --configuration Release --no-restore -p:Version=${{ steps.version.outputs.version }}
 
-      # TUnit test projects are self-executing, so they are run directly instead of through "dotnet test".
-      - name: Test net10.0
-        run: dotnet run --project MinimalEventsTests --configuration Release --framework net10.0 --no-build
-
-      - name: Test net11.0
-        run: dotnet run --project MinimalEventsTests --configuration Release --framework net11.0 --no-build
+      - name: Test
+        run: dotnet test --configuration Release --no-build
 
       - name: Pack
         run: >
